@@ -22,15 +22,6 @@
 #include "ds/lce_naive_wordwise_xor.hpp"
 #include "rmq/rmq_n.hpp"
 #include <misc/memory.hpp>
-#include <misc/log.hpp>
-
-#ifdef LCE_BENCHMARK_INTERNAL
-#include <iostream>
-
-#ifdef LCE_BENCHMARK_SPACE
-#include <malloc_count.h>
-#endif
-#endif
 
 namespace lce::ds {
 
@@ -112,23 +103,7 @@ class lce_classic {
     no_init_vector<sa_t> sa;
     resize_no_init(sa, size);
     // sort sa
-#ifdef LCE_BENCHMARK_INTERNAL
-    auto t = now();
-#ifdef LCE_BENCHMARK_SPACE
-    size_t mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
     build_sa(text, size, sa);
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " sa_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " sa_mem=" << malloc_count_current() - mem_before;
-    std::cout << " sa_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
 
     // build isa
     resize_no_init(m_isa, size);
@@ -137,16 +112,6 @@ class lce_classic {
     for (size_t i = 0; i < sa.size(); ++i) {
       m_isa[sa[i]] = i;
     }
-
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " isa_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " isa_mem=" << malloc_count_current() - mem_before;
-    std::cout << " isa_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
 
     // build lcp
     resize_no_init(m_lcp, sa.size());
@@ -182,26 +147,8 @@ class lce_classic {
       }
     }
 
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " lcp_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " lcp_mem=" << malloc_count_current() - mem_before;
-    std::cout << " lcp_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
-
     // built rmq
     m_rmq = lce::rmq::rmq_n<t_index_type>(m_lcp);
-
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " rmq_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " rmq_mem=" << malloc_count_current() - mem_before;
-    std::cout << " rmq_mem_peak=" << malloc_count_peak() - mem_before;
-#endif
-#endif
   }
 
   template <typename sa_t>

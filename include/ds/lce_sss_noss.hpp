@@ -9,7 +9,6 @@
 #pragma once
 
 #include <bit>
-#include <chrono>
 #include <cmath>
 #include <memory>
 #include <vector>
@@ -18,16 +17,6 @@
 #include "ds/lce_naive_wordwise_xor.hpp"
 #include "pred/pred_index.hpp"
 #include "sss/string_synchronizing_set.hpp"
-
-#ifdef LCE_BENCHMARK_INTERNAL
-#include <iostream>
-
-#include <misc/log.hpp>
-#include <utility>
-#ifdef LCE_BENCHMARK_SPACE
-#include <malloc_count.h>
-#endif
-#endif
 
 namespace lce::ds {
 
@@ -43,42 +32,11 @@ class lce_sss_noss {
 
   lce_sss_noss(char_type const* text, size_t size, uint64_t tau)
       : m_text(text), m_size(size), m_tau(tau) {
-
-#ifdef LCE_BENCHMARK_INTERNAL
-    auto t = now();
-#ifdef LCE_BENCHMARK_SPACE
-    size_t mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
-
     m_sync_set = lce::sss::string_synchronizing_set<t_index_type>(text, size, m_tau, true);
     // check_string_synchronizing_set(text, m_sync_set);
 
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " sss_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-    std::cout << " sss_size=" << m_sync_set.size();
-    std::cout << " sss_runs=" << m_sync_set.num_runs();
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " sss_mem=" << malloc_count_current() - mem_before;
-    std::cout << " sss_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
-
     m_pred = lce::pred::pred_index<t_index_type, t_index_type, lce::util::bit_aligned_view>(
         m_sync_set.get_sss(), uint8_t(std::bit_width(m_tau) - 1));
-
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " pred_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " pred_mem=" << malloc_count_current() - mem_before;
-    std::cout << " pred_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
 
     no_init_vector<uint128_t> const& fps = m_sync_set.get_fps();
     if (!fps.empty()) {

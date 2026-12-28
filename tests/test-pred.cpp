@@ -14,16 +14,12 @@
 #include <random>
 #include <vector>
 
-#include "pred/binsearch_std.hpp"
-#include "pred/j_index.hpp"
 #include "pred/pred_index.hpp"
 
 #include "test-progress.hpp"
 #include "test-strings.hpp"
 
 thread_local std::mt19937_64 gen(std::random_device{}());
-
-using u128 = __uint128_t;
 
 template <typename T>
 static uint64_t value_ceiling() {
@@ -111,24 +107,6 @@ static void verify_pred(gen_t& g, uint64_t max_n, size_t num_queries, ctor_args_
   }
 }
 
-TEST(test_pred, binsearch_std) {
-  run_fuzz("pred-binsearch-std", {
-    {"verify", [](uint64_t it) {
-       switch (it % 9) {
-         case 0: verify_pred<lce::pred::binsearch_std<uint8_t>, uint8_t>(gen, 200000, 4000); break;
-         case 1: verify_pred<lce::pred::binsearch_std<int8_t>, int8_t>(gen, 200000, 4000); break;
-         case 2: verify_pred<lce::pred::binsearch_std<uint16_t>, uint16_t>(gen, 200000, 4000); break;
-         case 3: verify_pred<lce::pred::binsearch_std<int16_t>, int16_t>(gen, 200000, 4000); break;
-         case 4: verify_pred<lce::pred::binsearch_std<uint32_t>, uint32_t>(gen, 200000, 4000); break;
-         case 5: verify_pred<lce::pred::binsearch_std<int32_t>, int32_t>(gen, 200000, 4000); break;
-         case 6: verify_pred<lce::pred::binsearch_std<uint64_t>, uint64_t>(gen, 200000, 4000); break;
-         case 7: verify_pred<lce::pred::binsearch_std<int64_t>, int64_t>(gen, 200000, 4000); break;
-         case 8: verify_pred<lce::pred::binsearch_std<u128>, u128>(gen, 200000, 4000); break;
-       }
-     }, true},
-  }, fuzz_iterations(60000));
-}
-
 TEST(test_pred, pred_index) {
   run_fuzz("pred-index", {
     {"verify", [](uint64_t it) {
@@ -139,19 +117,4 @@ TEST(test_pred, pred_index) {
        }
      }, false},
   }, fuzz_iterations(3000));
-}
-
-TEST(test_pred, j_index) {
-  run_fuzz("pred-j-index", {
-    {"verify", [](uint64_t it) {
-       switch (it % 6) {
-         case 0: verify_pred<lce::pred::j_index<uint8_t>, uint8_t>(gen, 200000, 4000); break;
-         case 1: verify_pred<lce::pred::j_index<uint16_t>, uint16_t>(gen, 200000, 4000); break;
-         case 2: verify_pred<lce::pred::j_index<uint32_t>, uint32_t>(gen, 4000000, 4000); break;
-         case 3: verify_pred<lce::pred::j_index<int32_t>, int32_t>(gen, 4000000, 4000); break;
-         case 4: verify_pred<lce::pred::j_index<uint64_t>, uint64_t>(gen, 4000000, 4000); break;
-         case 5: verify_pred<lce::pred::j_index<int64_t>, int64_t>(gen, 4000000, 4000); break;
-       }
-     }, false},
-  }, fuzz_iterations(2500));
 }

@@ -8,20 +8,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "ds/lce_classic.hpp"
-#include "ds/lce_fp.hpp"
-#include "ds/lce_memcmp.hpp"
-#include "ds/lce_naive.hpp"
-#include "ds/lce_naive_std.hpp"
-#include "ds/lce_naive_wordwise.hpp"
 #include "ds/lce_naive_wordwise_xor.hpp"
 #include "ds/lce_sss.hpp"
 #include <misc/packed_integers.hpp>
-#include "ds/lce_sss_naive.hpp"
 #include "ds/lce_sss_noss.hpp"
 
 #include "test-progress.hpp"
@@ -32,9 +28,32 @@ thread_local std::mt19937_64 gen(std::random_device{}());
 using u128 = __uint128_t;
 using i128 = __int128_t;
 
+// the queries of the LCE data structures, answered symbol by symbol
+template <typename char_t>
+struct naive_reference {
+  char_t const* text;
+  size_t size;
+
+  size_t lce(size_t i, size_t j) const {
+    size_t lce = 0;
+    while (std::max(i, j) + lce < size && text[i + lce] == text[j + lce]) ++lce;
+    return lce;
+  }
+
+  size_t lce_lr(size_t l, size_t r) const { return lce(l, r); }
+
+  std::pair<bool, size_t> lce_mismatch(size_t i, size_t j) const {
+    const size_t len = lce(i, j);
+    return {std::max(i, j) + len != size, len};
+  }
+
+  bool is_leq_suffix(size_t i, size_t j) const {
+    return !std::lexicographical_compare(text + j, text + size, text + i, text + size);
+  }
+};
 
 template <typename ds_t, typename ref_char_t, typename gen_t>
-static void run_lce_checks(ds_t& ds, const lce::ds::lce_naive<ref_char_t>& ref, size_t n,
+static void run_lce_checks(ds_t& ds, const naive_reference<ref_char_t>& ref, size_t n,
                            size_t num_queries, gen_t& g) {
   if (n == 0) return;
   std::uniform_int_distribution<size_t> pos_distrib(0, n - 1);
@@ -71,73 +90,39 @@ static void run_lce_checks(ds_t& ds, const lce::ds::lce_naive<ref_char_t>& ref, 
 }
 
 template <typename char_t, typename gen_t>
-static void verify_naive_variants(gen_t& g, uint64_t max_size, size_t num_queries) {
+static void verify_naive_wordwise_xor(gen_t& g, uint64_t max_size, size_t num_queries) {
   std::vector<char_t> text = random_repetitive_input<std::vector<char_t>>(g, 1, max_size);
   size_t n = text.size();
-  lce::ds::lce_naive<char_t> ref(text.data(), n);
-  {
-    lce::ds::lce_naive<char_t> ds(text.data(), n);
-    fuzz_timer tq(fuzz_query_ns());
-    run_lce_checks(ds, ref, n, num_queries, g);
-  }
-  {
-    fuzz_timer tb(fuzz_construct_ns());
-    lce::ds::lce_naive_std<char_t> ds(text.data(), n);
-    tb.stop();
-    fuzz_timer tq(fuzz_query_ns());
-    run_lce_checks(ds, ref, n, num_queries, g);
-  }
-  {
-    lce::ds::lce_naive_wordwise<char_t> ds(text.data(), n);
-    fuzz_timer tq(fuzz_query_ns());
-    run_lce_checks(ds, ref, n, num_queries, g);
-  }
-  {
-    lce::ds::lce_naive_wordwise_xor<char_t> ds(text.data(), n);
-    fuzz_timer tq(fuzz_query_ns());
-    run_lce_checks(ds, ref, n, num_queries, g);
-  }
+  naive_reference<char_t> ref{text.data(), n};
+  lce::ds::lce_naive_wordwise_xor<char_t> ds(text.data(), n);
+  fuzz_timer tq(fuzz_query_ns());
+  run_lce_checks(ds, ref, n, num_queries, g);
 }
 
-TEST(test_lce, naive_variants) {
-  run_fuzz("lce-naive-variants", {
+TEST(test_lce, naive_wordwise_xor) {
+  run_fuzz("lce-naive-wordwise-xor", {
     {"verify", [](uint64_t it) {
        switch (it % 10) {
-         case 0: verify_naive_variants<uint8_t>(gen, 1000000, 1000); break;
-         case 1: verify_naive_variants<int8_t>(gen, 1000000, 1000); break;
-         case 2: verify_naive_variants<uint16_t>(gen, 1000000, 1000); break;
-         case 3: verify_naive_variants<int16_t>(gen, 1000000, 1000); break;
-         case 4: verify_naive_variants<uint32_t>(gen, 1000000, 1000); break;
-         case 5: verify_naive_variants<int32_t>(gen, 1000000, 1000); break;
-         case 6: verify_naive_variants<uint64_t>(gen, 1000000, 1000); break;
-         case 7: verify_naive_variants<int64_t>(gen, 1000000, 1000); break;
-         case 8: verify_naive_variants<u128>(gen, 1000000, 1000); break;
-         case 9: verify_naive_variants<i128>(gen, 1000000, 1000); break;
+         case 0: verify_naive_wordwise_xor<uint8_t>(gen, 1000000, 1000); break;
+         case 1: verify_naive_wordwise_xor<int8_t>(gen, 1000000, 1000); break;
+         case 2: verify_naive_wordwise_xor<uint16_t>(gen, 1000000, 1000); break;
+         case 3: verify_naive_wordwise_xor<int16_t>(gen, 1000000, 1000); break;
+         case 4: verify_naive_wordwise_xor<uint32_t>(gen, 1000000, 1000); break;
+         case 5: verify_naive_wordwise_xor<int32_t>(gen, 1000000, 1000); break;
+         case 6: verify_naive_wordwise_xor<uint64_t>(gen, 1000000, 1000); break;
+         case 7: verify_naive_wordwise_xor<int64_t>(gen, 1000000, 1000); break;
+         case 8: verify_naive_wordwise_xor<u128>(gen, 1000000, 1000); break;
+         case 9: verify_naive_wordwise_xor<i128>(gen, 1000000, 1000); break;
        }
      }, true},
   }, fuzz_iterations(2000));
-}
-
-TEST(test_lce, memcmp) {
-  run_fuzz("lce-memcmp", {
-    {"verify", [](uint64_t) {
-       std::vector<uint8_t> text = random_repetitive_input<std::vector<uint8_t>>(gen, 2, 1000000);
-       size_t n = text.size();
-       lce::ds::lce_naive<uint8_t> ref(text.data(), n);
-       fuzz_timer tb(fuzz_construct_ns());
-       lce::ds::lce_memcmp ds(text.data(), n);
-       tb.stop();
-       fuzz_timer tq(fuzz_query_ns());
-       run_lce_checks(ds, ref, n, 1000, gen);
-     }, true},
-  }, fuzz_iterations(80000));
 }
 
 template <typename char_t, typename gen_t>
 static void verify_classic(gen_t& g, uint64_t max_size, size_t num_queries) {
   std::vector<char_t> text = random_repetitive_input<std::vector<char_t>>(g, 2, max_size);
   size_t n = text.size();
-  lce::ds::lce_naive<char_t> ref(text.data(), n);
+  naive_reference<char_t> ref{text.data(), n};
   scoped_num_threads threads(random_num_threads(g));
   fuzz_timer tb(fuzz_construct_ns());
   lce::ds::lce_classic<char_t, uint32_t> ds(text.data(), n);
@@ -166,7 +151,7 @@ static void verify_sss(gen_t& g, uint64_t max_size, size_t num_queries) {
   const uint64_t tau = uint64_t{1} << std::uniform_int_distribution<uint64_t>(2, 6)(g);
   std::vector<char_t> text = random_repetitive_input<std::vector<char_t>>(g, 1, max_size);
   size_t n = text.size();
-  lce::ds::lce_naive<char_t> ref(text.data(), n);
+  naive_reference<char_t> ref{text.data(), n};
   scoped_num_threads threads(random_num_threads(g));
   fuzz_timer tb(fuzz_construct_ns());
   sss_ds_t<char_t, index_t, prefer_long> ds(text.data(), n, tau);
@@ -190,19 +175,6 @@ TEST(test_lce, sss) {
   }, fuzz_iterations(1200));
 }
 
-TEST(test_lce, sss_naive) {
-  run_fuzz("lce-sss-naive", {
-    {"verify", [](uint64_t it) {
-       switch (it % 4) {
-         case 0: verify_sss<lce::ds::lce_sss_naive, uint8_t, uint32_t, false>(gen, 500000, 400); break;
-         case 1: verify_sss<lce::ds::lce_sss_naive, int8_t, uint32_t, false>(gen, 500000, 400); break;
-         case 2: verify_sss<lce::ds::lce_sss_naive, uint8_t, uint32_t, true>(gen, 500000, 400); break;
-         case 3: verify_sss<lce::ds::lce_sss_naive, int8_t, uint32_t, true>(gen, 500000, 400); break;
-       }
-     }, false},
-  }, fuzz_iterations(2000));
-}
-
 TEST(test_lce, sss_noss) {
   run_fuzz("lce-sss-noss", {
     {"verify", [](uint64_t it) {
@@ -214,22 +186,4 @@ TEST(test_lce, sss_noss) {
        }
      }, false},
   }, fuzz_iterations(1200));
-}
-
-TEST(test_lce, fp) {
-  run_fuzz("lce-fp", {
-    {"verify", [](uint64_t) {
-       std::vector<uint8_t> text = random_repetitive_input<std::vector<uint8_t>>(gen, 8, 1000000);
-       size_t n = text.size() & ~size_t(7);
-       if (n < 8) n = 8;
-       std::vector<uint8_t> original(text.begin(), text.begin() + n);
-       lce::ds::lce_naive<uint8_t> ref(original.data(), n);
-       scoped_num_threads threads(random_num_threads(gen));
-       fuzz_timer tb(fuzz_construct_ns());
-       lce::ds::lce_fp<uint8_t> ds(text.data(), n);
-       tb.stop();
-       fuzz_timer tq(fuzz_query_ns());
-       run_lce_checks(ds, ref, n, 1500, gen);
-     }, false},
-  }, fuzz_iterations(1000));
 }

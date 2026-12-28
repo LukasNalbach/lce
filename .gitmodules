@@ -1,18 +1,6 @@
-[submodule "extlib/tlx"]
-	path = external/tlx
-	url = https://github.com/tlx/tlx.git
 [submodule "extlib/modular_arithmetic"]
 	path = external/modular_arithmetic
 	url = https://github.com/hurchalla/modular_arithmetic.git
-[submodule "extlib/rk-lce"]
-	path = external/rk-lce
-	url = https://github.com/nicolaprezza/rk-lce.git
-[submodule "extlib/PGM-index"]
-	path = external/PGM-index
-	url = https://github.com/gvinciguerra/PGM-index.git
-[submodule "extlib/la_vector"]
-	path = external/la_vector
-	url = https://github.com/gvinciguerra/la_vector.git
 [submodule "external/string-utils"]
 	path = external/string-utils
 	url = ../string-utils.git

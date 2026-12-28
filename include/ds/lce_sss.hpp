@@ -18,16 +18,6 @@
 #include "sss/rank_3tau_substrings.hpp"
 #include "sss/string_synchronizing_set.hpp"
 
-#ifdef LCE_BENCHMARK_INTERNAL
-#include <iostream>
-
-#include <misc/log.hpp>
-#include <utility>
-#ifdef LCE_BENCHMARK_SPACE
-#include <malloc_count.h>
-#endif
-#endif
-
 namespace lce::ds {
 
 template <typename t_text = uint8_t, typename t_index_type = uint32_t,
@@ -44,54 +34,16 @@ class lce_sss {
 
   lce_sss(text_type const& text, uint64_t tau)
       : m_text(text), m_size(text.size()), m_tau(tau) {
-#ifdef LCE_BENCHMARK_INTERNAL
-    auto t = now();
-#ifdef LCE_BENCHMARK_SPACE
-    size_t mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
-
     m_sync_set = lce::sss::string_synchronizing_set<t_index_type>(m_text, m_tau, false);
     // check_string_synchronizing_set(text, m_sync_set);
 
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " sss_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-    std::cout << " sss_size=" << m_sync_set.size();
-    std::cout << " sss_runs=" << m_sync_set.num_runs();
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " sss_mem=" << malloc_count_current() - mem_before;
-    std::cout << " sss_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
-
     m_pred = lce::pred::pred_index<t_index_type, t_index_type, lce::util::bit_aligned_view>(
         m_sync_set.get_sss(), uint8_t(std::bit_width(m_tau) + 1));
-
-#ifdef LCE_BENCHMARK_INTERNAL
-    std::cout << " pred_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-    std::cout << " pred_mem=" << malloc_count_current() - mem_before;
-    std::cout << " pred_mem_peak=" << malloc_count_peak() - mem_before;
-    mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
 
     auto const& sss = m_sync_set.get_sss();
 
     auto build_sss_lce = [&](auto reduced_text) {
       m_sync_set.free_run_info();
-
-#ifdef LCE_BENCHMARK_INTERNAL
-      std::cout << " alphabet_reduction_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-      std::cout << " alphabet_reduction_mem=" << malloc_count_current() - mem_before;
-      std::cout << " alphabet_reduction_mem_peak=" << malloc_count_peak() - mem_before;
-#endif
-#endif
 
       m_sss_lce = lce::ds::lce_classic_for_sss<t_index_type>(m_text, reduced_text, sss, m_tau);
     };

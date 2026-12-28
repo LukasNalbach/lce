@@ -25,12 +25,6 @@
 
 #include <libsais40_types.hpp>
 
-#ifdef LCE_BENCHMARK_INTERNAL
-#ifdef LCE_BENCHMARK_SPACE
-#include <malloc_count.h>
-#endif
-#endif
-
 namespace lce::sss {
 
 template <typename t_key_index>

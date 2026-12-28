@@ -24,15 +24,6 @@
 #include "util/bit_aligned_vector.hpp"
 #include <misc/memory.hpp>
 #include <misc/threads.hpp>
-#include <misc/log.hpp>
-
-#ifdef LCE_BENCHMARK_INTERNAL
-#include <iostream>
-
-#ifdef LCE_BENCHMARK_SPACE
-#include <malloc_count.h>
-#endif
-#endif
 
 namespace lce::ds {
 
@@ -51,13 +42,6 @@ class lce_classic_for_sss {
       return;
     }
     // sort sa
-#ifdef LCE_BENCHMARK_INTERNAL
-    auto t = now();
-#ifdef LCE_BENCHMARK_SPACE
-    size_t mem_before = malloc_count_current();
-    malloc_count_reset_peak();
-#endif
-#endif
     int64_t max_rank = 0;
 #pragma omp parallel for reduction(max : max_rank)
     for (size_t i = 0; i < reduced_size; ++i) {
@@ -65,32 +49,12 @@ class lce_classic_for_sss {
     }
 
     auto build = [&](auto& sa) {
-#ifdef LCE_BENCHMARK_INTERNAL
-      std::cout << " sa_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-      std::cout << " sa_mem=" << malloc_count_current() - mem_before;
-      std::cout << " sa_mem_peak=" << malloc_count_peak() - mem_before;
-      mem_before = malloc_count_current();
-      malloc_count_reset_peak();
-#endif
-#endif
-
       // build isa
       m_isa = lce::util::bit_aligned_vector(reduced_size, reduced_size);
 #pragma omp parallel for
       for (size_t i = 0; i < sa.size(); ++i) {
         m_isa.set_parallel(uint64_t(int64_t(sa[i])), i);
       }
-
-#ifdef LCE_BENCHMARK_INTERNAL
-      std::cout << " isa_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-      std::cout << " isa_mem=" << malloc_count_current() - mem_before;
-      std::cout << " isa_mem_peak=" << malloc_count_peak() - mem_before;
-      mem_before = malloc_count_current();
-      malloc_count_reset_peak();
-#endif
-#endif
 
       // build lcp
       m_lcp = lce::util::bit_aligned_vector(sa.size(), text.size());
@@ -130,16 +94,6 @@ class lce_classic_for_sss {
         }
       }
 
-#ifdef LCE_BENCHMARK_INTERNAL
-      std::cout << " lcp_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-      std::cout << " lcp_mem=" << malloc_count_current() - mem_before;
-      std::cout << " lcp_mem_peak=" << malloc_count_peak() - mem_before;
-      mem_before = malloc_count_current();
-      malloc_count_reset_peak();
-#endif
-#endif
-
       sa = std::decay_t<decltype(sa)>();
 
       uint64_t max_lcp = 0;
@@ -165,14 +119,6 @@ class lce_classic_for_sss {
 
       // build rmq
       m_rmq = lce::rmq::rmq_n<t_index_type, uint32_t, 128, lce::util::bit_aligned_view>(m_lcp);
-
-#ifdef LCE_BENCHMARK_INTERNAL
-      std::cout << " rmq_time=" << time_diff_ns(std::exchange(t, now())) / 1'000'000;
-#ifdef LCE_BENCHMARK_SPACE
-      std::cout << " rmq_mem=" << malloc_count_current() - mem_before;
-      std::cout << " rmq_mem_peak=" << malloc_count_peak() - mem_before;
-#endif
-#endif
     };
 
     constexpr uint64_t max_int32 = uint64_t(std::numeric_limits<int32_t>::max());
