@@ -17,7 +17,6 @@ if(NOT TARGET string_utils)
   # the prefix of the options and environment variables (LCE_MARCH_NATIVE, LCE_TEST_ITERATIONS, ...)
   if(PROJECT_IS_TOP_LEVEL)
     set(STRING_UTILS_PREFIX LCE)
-    option(LCE_ENABLE_LTO "Enable link-time optimization (LTO/IPO) for the executables" ON)
     include("${CMAKE_CURRENT_SOURCE_DIR}/external/string-utils/cmake/settings.cmake")
   endif()
 

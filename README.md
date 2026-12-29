@@ -42,7 +42,7 @@ googletest) and [modular_arithmetic](https://github.com/hurchalla/modular_arithm
 | Option | Description |
 | --- | --- |
 | `LCE_BUILD_TESTS` | build the tests (`ON` if lce is the top-level project) |
-| `LCE_ENABLE_LTO` | link-time optimization of the executables (`ON`) |
+| `LCE_ENABLE_LTO` | link-time optimization of the executables (`OFF`) |
 
 The other options (`LCE_MARCH_NATIVE`, `LCE_USE_MALLOC_COUNT`, ...) and the environment variables are described in
 string-utils (with the prefix `LCE`).
@@ -50,7 +50,7 @@ string-utils (with the prefix `LCE`).
 ### macOS
 
 Apple Clang has no OpenMP runtime; install LLVM's `libomp` and the build tools with [Homebrew](https://brew.sh) (the
-compiler comes with Xcode or the Command Line Tools, `xcode-select --install`):
+compiler comes with Xcode or the Command Line Tools, version 26 or later, `xcode-select --install`):
 
 ```shell
 brew install cmake ninja libomp
